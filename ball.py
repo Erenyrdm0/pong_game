@@ -1,8 +1,7 @@
 """Ball (top) sınıfı: hareket ve sekme mantığı."""
 
-from turtle import Turtle   # Top da ekranda hareket eden bir Turtle nesnesidir
-
-import config               # Hız gibi ayarları config.py'den okuyacağız
+from turtle import Turtle
+import config              # Hız gibi ayarları config.py'den okuyacağız
 
 
 # Ball, Turtle'dan miras alır; böylece goto, xcor, ycor gibi metotları hazır gelir.
@@ -13,7 +12,7 @@ class Ball(Turtle):
         super().__init__()                      # Turtle'ın kendi kurulumunu çalıştır
         self.shape("circle")                    # Top yuvarlak olsun
         self.color(config.FG_COLOR)             # Rengi beyaz
-        self.penup()                            # Hareket ederken çizgi çizmesin
+        self.penup()
         self.speed(0)                           # Animasyonsuz, anında hareket
         # Top her karede x ve y yönünde ne kadar ilerleyecek?
         # dx pozitifse sağa, negatifse sola gider.
@@ -22,27 +21,38 @@ class Ball(Turtle):
         self.dy = config.BALL_START_SPEED       # Dikey hız (başlangıçta yukarı doğru)
 
     def move(self):
-        """Her karede çağrılır. TODO: goto(xcor() + dx, ycor() + dy)."""
-        # İpucu: xcor() topun şu anki x konumunu, ycor() y konumunu verir.
-        pass                                    # Kodu yazınca bu satırı sil
+        """Topu bir adım ilerletir. Oyun döngüsü bunu her karede (saniyede ~60 kez) çağırır."""
+        new_x = self.xcor() + self.dx           # Şu anki x konumuna yatay hızı ekle
+        new_y = self.ycor() + self.dy           # Şu anki y konumuna dikey hızı ekle
+        self.goto(new_x, new_y)                 # Topu yeni konumuna taşı
 
     def bounce_y(self):
-        """Üst/alt duvara çarpınca. TODO: dy işaretini ters çevir."""
-        # İpucu: dy'yi -1 ile çarparsan yukarı giden top aşağı döner (veya tersi).
-        pass
+        """Üst veya alt duvara çarpınca topu dikeyde geri sektirir."""
+        # dy'yi -1 ile çarpmak işaretini ters çevirir:
+        #   dy = 3  (yukarı gidiyor)  ->  dy = -3 (artık aşağı gidiyor)
+        #   dy = -3 (aşağı gidiyor)   ->  dy = 3  (artık yukarı gidiyor)
+        # dx'e dokunmuyoruz; top yatayda aynı yöne gitmeye devam eder.
+        self.dy *= -1                           # "a *= b" kısaltması "a = a * b" demektir
 
     def bounce_x(self):
-        """Rakete çarpınca. TODO: dx işaretini ters çevir ve BALL_SPEED_UP ile hızlandır."""
-        # İpucu: dx'i -1 ile çarp (yön değişir), sonra dx ve dy'yi BALL_SPEED_UP ile çarp (hızlanır).
-        pass
+        """Rakete çarpınca topu yatayda geri sektirir ve biraz hızlandırır."""
+        self.dx *= -1                           # Yatay yönü ters çevir: sağa giden top sola döner (veya tersi)
+        # Her raket vuruşunda oyun biraz zorlaşsın diye iki hızı da çarpanla büyütüyoruz.
+        # BALL_SPEED_UP = 1.1 ise hız %10 artar: 3 -> 3.3 -> 3.63 -> ...
+        self.dx *= config.BALL_SPEED_UP         # Yatay hızı artır
+        self.dy *= config.BALL_SPEED_UP         # Dikey hızı artır (yönü değişmez, sadece büyür)
 
     def reset_position(self, direction):
-        """Sayıdan sonra topu ortaya al.
+        """Sayıdan sonra topu ortaya alır ve başlangıç hızıyla yeniden servis eder.
 
-        direction: 1 ise sağa, -1 ise sola doğru başlar (sayıyı yiyen tarafa servis).
-        TODO: goto(0, 0), dx/dy'yi başlangıç hızına döndür.
+        direction: 1 ise top sağa, -1 ise sola doğru başlar (sayıyı yiyen tarafa servis).
         """
-        # İpucu: dx = BALL_START_SPEED * direction  -> yönü direction belirler.
         # Not: Bu metodun adı "reset" değil çünkü Turtle'ın kendi reset() metodu var;
         # aynı ismi kullanırsak onu ezer ve beklenmedik hatalar çıkabilir.
-        pass
+        self.goto(0, 0)                                 # Topu ekranın tam ortasına ışınla
+        # Yatay hız = başlangıç hızı * yön.
+        #   direction = 1  ->  dx = 3   (sağa gider)
+        #   direction = -1 ->  dx = -3  (sola gider)
+        # Böylece rakete çarpmalarla artan hız da sıfırlanmış olur.
+        self.dx = config.BALL_START_SPEED * direction
+        self.dy = config.BALL_START_SPEED               # Dikey hız da başlangıç değerine döner (yukarı doğru)
