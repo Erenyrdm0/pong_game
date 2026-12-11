@@ -13,41 +13,71 @@ from scoreboard import Scoreboard   # scoreboard.py dosyasındaki Scoreboard sı
 
 def setup_screen():
     """Oyun penceresini oluşturur ve ayarlarını yapar."""
-    screen = Screen()                                                       # Pencereyi oluştur (ya da varsa onu al)
-    screen.setup(width=config.SCREEN_WIDTH, height=config.SCREEN_HEIGHT)    # Pencere boyutunu ayarla
+    screen = Screen()
+    screen.setup(width=config.SCREEN_WIDTH, height=config.SCREEN_HEIGHT)
     screen.bgcolor(config.BG_COLOR)                                         # Arka planı siyah yap
     screen.title(config.SCREEN_TITLE)                                       # Pencere başlığını yaz
     # tracer(0): Turtle normalde her küçük hareketi anında çizer, bu da oyunu yavaşlatır.
     # 0 vererek otomatik çizimi kapatıyoruz; her karenin sonunda screen.update() ile kendimiz çizeceğiz.
     screen.tracer(0)
-    return screen                                                           # Hazır pencereyi çağırana geri ver
+    return screen                                                    # Hazır pencereyi çağırana geri ver
 
 
 def bind_keys(screen, left, right):
     """Klavye tuşlarını raketlerin hareket metotlarına bağlar."""
-    screen.listen()                                                 # Pencerenin klavyeyi dinlemesini başlat
-    # onkeypress(fonksiyon, tuş): o tuşa basılınca fonksiyonu çağır.
-    # Dikkat: left.move_up yazıyoruz, left.move_up() DEĞİL.
-    # Parantezsiz yazınca fonksiyonun kendisini veriyoruz; Turtle onu tuşa basılınca çağıracak.
+    screen.listen()
     screen.onkeypress(left.move_up, config.LEFT_UP_KEY)             # W -> sol raket yukarı
     screen.onkeypress(left.move_down, config.LEFT_DOWN_KEY)         # S -> sol raket aşağı
     screen.onkeypress(right.move_up, config.RIGHT_UP_KEY)           # Yukarı ok -> sağ raket yukarı
     screen.onkeypress(right.move_down, config.RIGHT_DOWN_KEY)       # Aşağı ok -> sağ raket aşağı
 
 
-def check_collisions(ball, left, right, scoreboard):
-    """Tek karedeki tüm çarpışma ve sayı kontrolleri.
+def hits_paddle(ball, paddle):
+    """Top bu rakete değiyor mu? Değiyorsa True, değmiyorsa False döndürür."""
+    # Topun kenarının raketin ön yüzüne değdiği x mesafesi (merkezden):
+    #   350 - 10 (raketin yarı genişliği) - 10 (topun yarıçapı) = 330
+    contact_x = config.PADDLE_X_OFFSET - config.PADDLE_HALF_WIDTH - config.BALL_RADIUS
+    # abs() = mutlak değer: abs(-335) = 335. Böylece sol (-) ve sağ (+) raketi aynı formülle kontrol ederiz.
+    # Top 330 ile 360 arasındaysa raketin hizasındadır. Üst sınırı biraz geniş tutuyoruz çünkü
+    # top hızlandıkça bir karede 10-20 piksel atlayabilir ve dar bir aralığı ıskalayabilir.
+    in_x_range = contact_x <= abs(ball.xcor()) <= config.PADDLE_X_OFFSET + config.BALL_RADIUS
+    # Dikeyde: top ile raketin merkezleri arasındaki fark, raketin yarı boyu + topun yarıçapından küçükse
+    # top raketin üst ve alt ucu arasındadır (uçlarına sürtünmesi de sayılır).
+    in_y_range = abs(ball.ycor() - paddle.ycor()) < config.PADDLE_HALF_HEIGHT + config.BALL_RADIUS
+    return in_x_range and in_y_range    # İkisi de doğruysa çarpışma var
 
-    TODO:
-      1. Duvar:  abs(ball.ycor()) > SCREEN_HEIGHT/2 - 10  -> ball.bounce_y()
-      2. Raket:  top raketin x hizasında VE ball.distance(paddle) < 50 -> ball.bounce_x()
-                 (dx yönüne bak ki aynı rakete iki kez çarpmasın)
-      3. Sayı:   ball.xcor() > SCREEN_WIDTH/2  -> scoreboard.left_point(), ball.reset_position(1)
-                 ball.xcor() < -SCREEN_WIDTH/2 -> scoreboard.right_point(), ball.reset_position(-1)
-    """
-    # abs() = mutlak değer. abs(-290) = 290. Böylece üst ve alt duvarı tek kontrolle yakalarız.
-    # distance() = Turtle'ın hazır metodu; iki nesne arasındaki mesafeyi piksel olarak verir.
-    pass
+
+def check_collisions(ball, left, right, scoreboard):
+    """Tek karedeki tüm çarpışma ve sayı kontrolleri."""
+
+    # --- 1) Üst ve alt duvar ------------------------------------------------
+    wall_y = config.SCREEN_HEIGHT / 2 - config.BALL_RADIUS    # 300 - 10 = 290: topun kenarı duvara değdiği an
+    # Sadece "top duvarı geçti" demek yetmez; "VE hâlâ duvara doğru gidiyor" da diyoruz.
+    # Yoksa top duvarın biraz ötesindeyken her karede tekrar tekrar sekip duvara yapışabilir.
+    if ball.ycor() > wall_y and ball.dy > 0:            # Üst duvarı geçti ve yukarı gidiyor
+        ball.bounce_y()                                 # Aşağı sektir
+    elif ball.ycor() < -wall_y and ball.dy < 0:         # Alt duvarı geçti ve aşağı gidiyor
+        ball.bounce_y()                                 # Yukarı sektir
+
+    # --- 2) Raketler --------------------------------------------------------
+    # Yön kontrolü (dx > 0 / dx < 0) burada da aynı sebeple var: top sektikten sonra
+    # bir sonraki karede hâlâ raketin içindeyse ikinci kez sekip geri dönmesin.
+    if ball.dx > 0 and ball.xcor() > 0 and hits_paddle(ball, right):    # Sağa gidiyor, sağ tarafta, sağ rakete değdi
+        ball.bounce_x()                                                 # Sola sektir (ve hızlandır)
+    elif ball.dx < 0 and ball.xcor() < 0 and hits_paddle(ball, left):   # Sola gidiyor, sol tarafta, sol rakete değdi
+        ball.bounce_x()                                                 # Sağa sektir (ve hızlandır)
+
+    # --- 3) Sayı (top raketi geçip ekrandan çıktı mı?) ----------------------
+    if ball.xcor() > config.SCREEN_WIDTH / 2:           # Top sağ kenardan çıktı -> sağ oyuncu kaçırdı
+        scoreboard.left_point()                         # Sol oyuncu sayı alır
+        ball.reset_position(1)                          # Top ortadan, kaçıran oyuncuya (sağa) servis edilir
+        left.reset_position()                           # İki raket de ortaya döner
+        right.reset_position()
+    elif ball.xcor() < -config.SCREEN_WIDTH / 2:        # Top sol kenardan çıktı -> sol oyuncu kaçırdı
+        scoreboard.right_point()                        # Sağ oyuncu sayı alır
+        ball.reset_position(-1)                         # Top sola servis edilir
+        left.reset_position()
+        right.reset_position()
 
 
 def main():
@@ -69,8 +99,10 @@ def main():
 
         winner = scoreboard.winner()                        # 4) Kazanan var mı? (yoksa None döner)
         if winner:                                          # Kazanan varsa...
+            ball.hideturtle()                               # ...ortadaki topu gizle (yazının üstünde durmasın)
             scoreboard.game_over(winner)                    # ...ekrana "kazandı" yaz
-            return                                          # ...ve fonksiyondan çık; bir sonraki kare planlanmaz, oyun durur
+            screen.update()                                 # ...tracer(0) açık olduğu için son yazıyı ekrana kendimiz çizdiriyoruz
+            return                                         # ...ve fonksiyondan çık; bir sonraki kare planlanmaz, oyun durur
         # Kazanan yoksa: FRAME_DELAY_MS milisaniye sonra game_loop'u tekrar çağır.
         # "while True" yerine bunu kullanıyoruz çünkü while döngüsü pencereyi kilitler
         # ve tuş basışları algılanmaz. ontimer ise pencereye nefes aldırır.

@@ -14,10 +14,6 @@ SCREEN_TITLE = "Pong"          # Pencerenin üst çubuğunda görünen başlık
 BG_COLOR = "black"             # Arka plan rengi
 FG_COLOR = "white"             # Raket, top ve yazıların rengi (ön plan)
 
-# Not: Turtle'da koordinat sisteminin merkezi (0, 0) ekranın tam ortasıdır.
-# Yani x değeri -400 (sol kenar) ile +400 (sağ kenar) arasında,
-# y değeri -300 (alt kenar) ile +300 (üst kenar) arasında değişir.
-
 # ---------------------------------------------------------------------------
 # Raket (paddle) ayarları
 # ---------------------------------------------------------------------------
@@ -31,6 +27,16 @@ PADDLE_SPEED = 20              # Tuşa her basıldığında raketin kaç piksel 
 # ---------------------------------------------------------------------------
 BALL_START_SPEED = 3           # Topun her karede x ve y yönünde attığı adım (piksel)
 BALL_SPEED_UP = 1.1            # Top rakete her çarptığında hızı bu sayıyla çarpılır (%10 hızlanma)
+
+# ---------------------------------------------------------------------------
+# Çarpışma hesapları için ölçüler
+# ---------------------------------------------------------------------------
+# Bu değerler elle yazılmıyor, yukarıdaki ayarlardan HESAPLANIYOR.
+# Böylece raketin boyunu değiştirirsen çarpışma ölçüleri de kendiliğinden güncellenir.
+TURTLE_BASE_SIZE = 20                                       # Turtle'ın hazır şekilleri (square, circle) 20x20 pikseldir
+BALL_RADIUS = TURTLE_BASE_SIZE / 2                          # Topun yarıçapı: 20 / 2 = 10 piksel
+PADDLE_HALF_WIDTH = PADDLE_STRETCH_WID * TURTLE_BASE_SIZE / 2    # Raketin yarı genişliği: 1 * 20 / 2 = 10 piksel (merkezden ön yüzüne)
+PADDLE_HALF_HEIGHT = PADDLE_STRETCH_LEN * TURTLE_BASE_SIZE / 2   # Raketin yarı boyu: 5 * 20 / 2 = 50 piksel (merkezden üst/alt ucuna)
 
 # ---------------------------------------------------------------------------
 # Oyun döngüsü ayarları

@@ -1,8 +1,7 @@
 """Scoreboard: skoru tutar ve ekrana yazar."""
 
-from turtle import Turtle   # Yazı yazmak için de bir Turtle kullanırız (görünmez bir "kalem" gibi)
-
-import config               # Renk, ekran boyutu ve kazanma skoru için
+from turtle import Turtle   
+import config
 
 # Yazı tipi: (yazı tipi adı, boyut, stil). Turtle'ın write() metodu bu formatı ister.
 FONT = ("Courier", 24, "normal")
@@ -14,8 +13,8 @@ class Scoreboard(Turtle):
     def __init__(self):
         super().__init__()              # Turtle'ın kurulumunu çalıştır
         self.hideturtle()               # Turtle'ın ok/şekil işaretini gizle; sadece yazısı görünsün
-        self.penup()                    # Yer değiştirirken çizgi çizmesin
-        self.color(config.FG_COLOR)     # Yazı rengi beyaz
+        self.penup()
+        self.color(config.FG_COLOR)
         self.left_score = 0             # Sol oyuncunun skoru (başlangıçta 0)
         self.right_score = 0            # Sağ oyuncunun skoru (başlangıçta 0)
         self.update()                   # Skoru ilk kez ekrana yaz ("0   0")
@@ -29,25 +28,35 @@ class Scoreboard(Turtle):
                    font=FONT)                           # Yukarıda tanımladığımız yazı tipini kullan
 
     def left_point(self):
-        """TODO: left_score += 1, sonra update()."""
-        # "+= 1" demek "kendisine 1 ekle" demektir. Skoru artırdıktan sonra ekranı yenilemeyi unutma.
-        pass
+        """Sol oyuncuya 1 puan ekler ve ekrandaki skoru yeniler."""
+        self.left_score += 1            # "+= 1" demek "kendisine 1 ekle" demektir: 2 -> 3
+        self.update()                   # Sayı sadece değişkende değişti; ekranda görünmesi için yeniden yaz
 
     def right_point(self):
-        """TODO: right_score += 1, sonra update()."""
-        pass
+        """Sağ oyuncuya 1 puan ekler ve ekrandaki skoru yeniler."""
+        self.right_score += 1           # Sağ oyuncunun skorunu 1 artır
+        self.update()                   # Ekrandaki yazıyı yeni skorla güncelle
 
     def winner(self):
-        """Kazanan varsa "Sol"/"Sağ" döndür, yoksa None.
-
-        TODO: skorları config.WINNING_SCORE ile karşılaştır.
-        """
-        # None = "hiçbir şey" demek. main.py'de "if winner:" kontrolü None'ı False sayar,
+        """Kazanan varsa "Sol" ya da "Sağ" döndürür, yoksa None döndürür."""
+        # >= kullanıyoruz (== değil): skor bir şekilde hedefi aşarsa da kazanan yakalansın.
+        if self.left_score >= config.WINNING_SCORE:     # Sol oyuncu kazanma skoruna ulaştı mı?
+            return "Sol"                                # Evet -> kazananın adını döndür
+        if self.right_score >= config.WINNING_SCORE:    # Sağ oyuncu kazanma skoruna ulaştı mı?
+            return "Sağ"
+        # İkisi de ulaşmadıysa buraya gelinir.
+        # None = "hiçbir şey" demek. main.py'deki "if winner:" kontrolü None'ı False sayar,
         # yani kazanan yoksa oyun devam eder.
         return None
 
     def game_over(self, winner_name):
-        """TODO: Ekranın ortasına "<kazanan> kazandı!" yaz."""
-        # İpucu: goto(0, 0) ile ortaya git, sonra write(...) kullan.
-        # Dikkat: clear() çağırırsan skor yazısı da silinir.
-        pass
+        """Ekranın ortasına "<kazanan> kazandı!" yazar.
+
+        winner_name: winner() metodunun döndürdüğü "Sol" ya da "Sağ".
+        """
+        # Burada clear() ÇAĞIRMIYORUZ; çağırırsak üstteki son skor da silinir.
+        # Yeni yazı eskisinin üstüne değil, ekranın başka bir yerine (ortaya) yazılacak.
+        self.goto(0, 0)                                 # Ekranın tam ortasına git
+        self.write(f"{winner_name} oyuncu kazandı!",    # Örnek çıktı: "Sol oyuncu kazandı!"
+                   align="center",                      # Yazıyı ortala
+                   font=FONT)                           # Skorla aynı yazı tipini kullan
