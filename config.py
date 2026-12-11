@@ -20,7 +20,7 @@ FG_COLOR = "white"             # Raket, top ve yazıların rengi (ön plan)
 PADDLE_X_OFFSET = 350          # Raketin merkezden sağa/sola uzaklığı (sol raket -350, sağ raket +350)
 PADDLE_STRETCH_LEN = 5         # Turtle'ın "square" şekli 20x20 pikseldir; 5 kat uzatınca boy 100 piksel olur
 PADDLE_STRETCH_WID = 1         # Genişlik 1 kat, yani 20 piksel kalır
-PADDLE_SPEED = 20              # Tuşa her basıldığında raketin kaç piksel kayacağı
+PADDLE_SPEED = 7               # Tuş basılı tutulduğu sürece raketin HER KAREDE kaç piksel kayacağı
 
 # ---------------------------------------------------------------------------
 # Top ayarları
@@ -51,3 +51,5 @@ LEFT_UP_KEY = "w"              # Sol oyuncu: yukarı
 LEFT_DOWN_KEY = "s"            # Sol oyuncu: aşağı
 RIGHT_UP_KEY = "Up"            # Sağ oyuncu: yukarı ok tuşu
 RIGHT_DOWN_KEY = "Down"        # Sağ oyuncu: aşağı ok tuşu
+PAUSE_KEY = "p"                # Oyunu duraklat / devam ettir
+RESTART_KEY = "r"              # Skoru sıfırlayıp oyunu baştan başlat

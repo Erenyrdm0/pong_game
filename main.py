@@ -24,12 +24,20 @@ def setup_screen():
 
 
 def bind_keys(screen, left, right):
-    """Klavye tuşlarını raketlerin hareket metotlarına bağlar."""
-    screen.listen()
-    screen.onkeypress(left.move_up, config.LEFT_UP_KEY)             # W -> sol raket yukarı
-    screen.onkeypress(left.move_down, config.LEFT_DOWN_KEY)         # S -> sol raket aşağı
-    screen.onkeypress(right.move_up, config.RIGHT_UP_KEY)           # Yukarı ok -> sağ raket yukarı
-    screen.onkeypress(right.move_down, config.RIGHT_DOWN_KEY)       # Aşağı ok -> sağ raket aşağı
+    """Klavye tuşlarını raketlere bağlar.
+
+    Her tuş için iki olay var: basılınca (onkeypress) ve bırakılınca (onkeyrelease).
+    Bunlar sadece raketin "tuş basılı mı?" bayrağını değiştirir; asıl hareket oyun döngüsünde olur.
+    """
+    screen.listen()                                                 # Pencere klavyeyi dinlemeye başlasın
+    screen.onkeypress(left.press_up, config.LEFT_UP_KEY)            # W basıldı -> sol raket yukarı gitmeye başlar
+    screen.onkeyrelease(left.release_up, config.LEFT_UP_KEY)        # W bırakıldı -> durur
+    screen.onkeypress(left.press_down, config.LEFT_DOWN_KEY)        # S basıldı -> sol raket aşağı gitmeye başlar
+    screen.onkeyrelease(left.release_down, config.LEFT_DOWN_KEY)    # S bırakıldı -> durur
+    screen.onkeypress(right.press_up, config.RIGHT_UP_KEY)          # Yukarı ok -> sağ raket yukarı
+    screen.onkeyrelease(right.release_up, config.RIGHT_UP_KEY)
+    screen.onkeypress(right.press_down, config.RIGHT_DOWN_KEY)      # Aşağı ok -> sağ raket aşağı
+    screen.onkeyrelease(right.release_down, config.RIGHT_DOWN_KEY)
 
 
 def hits_paddle(ball, paddle):
@@ -87,23 +95,61 @@ def main():
     right = Paddle(config.PADDLE_X_OFFSET)      # Sağ raketi x = +350'de oluştur
     ball = Ball()                               # Topu ortada (0, 0) oluştur
     scoreboard = Scoreboard()                   # Skor tabelasını oluştur ve "0 0" yaz
-    bind_keys(screen, left, right)              # Klavye kontrollerini bağla
+    bind_keys(screen, left, right)              # Raket tuşlarını bağla
+
+    # Oyunun durumu. Sözlük (dict) kullanıyoruz çünkü içteki fonksiyonlar (toggle_pause, restart)
+    # bu değerleri DEĞİŞTİRECEK. Sözlüğün içini değiştirmek için "nonlocal" yazmaya gerek kalmaz.
+    state = {
+        "paused": False,    # Oyun duraklatıldı mı?
+        "over": False,      # Biri kazandı, oyun bitti mi?
+    }
+
+    def toggle_pause():
+        """P tuşu: oyun duruyorsa devam ettirir, devam ediyorsa durdurur."""
+        if state["over"]:                       # Oyun bittiyse duraklatmanın anlamı yok
+            return
+        state["paused"] = not state["paused"]   # not True -> False, not False -> True (tersine çevir)
+        if state["paused"]:
+            scoreboard.show_paused()            # Ortaya "Duraklatıldı" yaz
+        else:
+            scoreboard.hide_paused()            # Yazıyı sil, skoru yeniden yaz
+        screen.update()                         # tracer(0) açık; değişikliği ekrana kendimiz çizdiriyoruz
+
+    def restart():
+        """R tuşu: skoru sıfırlar, topu ve raketleri ortaya alır, oyunu baştan başlatır."""
+        scoreboard.reset_scores()               # Skor 0-0, ekrandaki tüm yazılar silinir
+        left.reset_position()                   # Raketleri ortala
+        right.reset_position()
+        ball.reset_position(1)                  # Top ortadan sağa doğru servis edilir
+        ball.showturtle()                       # Oyun bittiğinde gizlenmişti; tekrar görünür yap
+        state["paused"] = False
+        state["over"] = False
+        screen.update()
+
+    screen.onkeypress(toggle_pause, config.PAUSE_KEY)   # P -> duraklat / devam
+    screen.onkeypress(restart, config.RESTART_KEY)      # R -> yeniden başlat
 
     # game_loop, main'in İÇİNDE tanımlı bir fonksiyon.
-    # Bu sayede yukarıdaki screen, ball, left, right, scoreboard değişkenlerine doğrudan erişebilir.
+    # Bu sayede yukarıdaki screen, ball, left, right, scoreboard, state değişkenlerine doğrudan erişebilir.
     def game_loop():
         """Oyunun bir karesi: hareket et, çarpışmaları kontrol et, ekranı çiz."""
-        ball.move()                                         # 1) Topu bir adım ilerlet
-        check_collisions(ball, left, right, scoreboard)     # 2) Duvar/raket/sayı kontrolü
-        screen.update()                                     # 3) Bu karedeki değişiklikleri ekrana çiz
+        # Oyun duraklatılmışsa ya da bitmişse hiçbir şeyi hareket ettirmiyoruz,
+        # ama döngüyü DURDURMUYORUZ. Böylece R veya P'ye basınca oyun kaldığı yerden sorunsuz devam eder.
+        if not state["paused"] and not state["over"]:
+            left.update()                                       # 1) Basılı tuşa göre raketleri kaydır
+            right.update()
+            ball.move()                                         # 2) Topu bir adım ilerlet
+            check_collisions(ball, left, right, scoreboard)     # 3) Duvar/raket/sayı kontrolü
 
-        winner = scoreboard.winner()                        # 4) Kazanan var mı? (yoksa None döner)
-        if winner:                                          # Kazanan varsa...
-            ball.hideturtle()                               # ...ortadaki topu gizle (yazının üstünde durmasın)
-            scoreboard.game_over(winner)                    # ...ekrana "kazandı" yaz
-            screen.update()                                 # ...tracer(0) açık olduğu için son yazıyı ekrana kendimiz çizdiriyoruz
-            return                                         # ...ve fonksiyondan çık; bir sonraki kare planlanmaz, oyun durur
-        # Kazanan yoksa: FRAME_DELAY_MS milisaniye sonra game_loop'u tekrar çağır.
+            winner = scoreboard.winner()                        # 4) Kazanan var mı? (yoksa None döner)
+            if winner:                                          # Kazanan varsa...
+                ball.hideturtle()                               # ...ortadaki topu gizle (yazının üstünde durmasın)
+                scoreboard.game_over(winner)                    # ...ekrana "kazandı" yaz
+                state["over"] = True                            # ...oyunu bitti olarak işaretle
+
+            screen.update()                                     # 5) Bu karedeki değişiklikleri ekrana çiz
+
+        # FRAME_DELAY_MS milisaniye sonra game_loop'u tekrar çağır.
         # "while True" yerine bunu kullanıyoruz çünkü while döngüsü pencereyi kilitler
         # ve tuş basışları algılanmaz. ontimer ise pencereye nefes aldırır.
         screen.ontimer(game_loop, config.FRAME_DELAY_MS)

@@ -1,6 +1,6 @@
 """Scoreboard: skoru tutar ve ekrana yazar."""
 
-from turtle import Turtle   
+from turtle import Turtle
 import config
 
 # Yazı tipi: (yazı tipi adı, boyut, stil). Turtle'ın write() metodu bu formatı ister.
@@ -49,6 +49,24 @@ class Scoreboard(Turtle):
         # yani kazanan yoksa oyun devam eder.
         return None
 
+    def reset_scores(self):
+        """Yeni oyun için iki skoru da sıfırlar ve ekranı temizler.
+
+        Not: Adı "reset" değil çünkü Turtle'ın kendi reset() metodu var; onu ezmek istemiyoruz.
+        """
+        self.left_score = 0
+        self.right_score = 0
+        self.update()                   # update() önce clear() yapar; "kazandı" yazısı da silinir
+
+    def show_paused(self):
+        """Ekranın ortasına duraklatma yazısını ekler (skor yerinde kalır)."""
+        self.goto(0, 0)
+        self.write(f"Duraklatıldı ({config.PAUSE_KEY.upper()}: devam)", align="center", font=FONT)
+
+    def hide_paused(self):
+        """Duraklatma yazısını siler. update() her şeyi silip sadece skoru yeniden yazar."""
+        self.update()
+
     def game_over(self, winner_name):
         """Ekranın ortasına "<kazanan> kazandı!" yazar.
 
@@ -60,3 +78,8 @@ class Scoreboard(Turtle):
         self.write(f"{winner_name} oyuncu kazandı!",    # Örnek çıktı: "Sol oyuncu kazandı!"
                    align="center",                      # Yazıyı ortala
                    font=FONT)                           # Skorla aynı yazı tipini kullan
+        # Bir alt satıra, nasıl yeniden başlanacağını yaz (y = -40: ortanın biraz altı)
+        self.goto(0, -40)
+        self.write(f"Yeniden başlamak için {config.RESTART_KEY.upper()} tuşuna bas",
+                   align="center",
+                   font=("Courier", 16, "normal"))      # Daha küçük yazı

@@ -1,5 +1,6 @@
 """Ball (top) sınıfı: hareket ve sekme mantığı."""
 
+import random               # Rastgele seçim yapmak için Python'un hazır kütüphanesi
 from turtle import Turtle
 import config              # Hız gibi ayarları config.py'den okuyacağız
 
@@ -18,7 +19,7 @@ class Ball(Turtle):
         # dx pozitifse sağa, negatifse sola gider.
         # dy pozitifse yukarı, negatifse aşağı gider.
         self.dx = config.BALL_START_SPEED       # Yatay hız (başlangıçta sağa doğru)
-        self.dy = config.BALL_START_SPEED       # Dikey hız (başlangıçta yukarı doğru)
+        self.dy = config.BALL_START_SPEED * random.choice([1, -1])  # Dikey hız (yukarı ya da aşağı, rastgele)
 
     def move(self):
         """Topu bir adım ilerletir. Oyun döngüsü bunu her karede (saniyede ~60 kez) çağırır."""
@@ -55,4 +56,6 @@ class Ball(Turtle):
         #   direction = -1 ->  dx = -3  (sola gider)
         # Böylece rakete çarpmalarla artan hız da sıfırlanmış olur.
         self.dx = config.BALL_START_SPEED * direction
-        self.dy = config.BALL_START_SPEED               # Dikey hız da başlangıç değerine döner (yukarı doğru)
+        # Dikey yön her serviste rastgele seçilir; top bazen yukarı, bazen aşağı gider.
+        # random.choice([1, -1]) listeden rastgele bir eleman seçer: ya 1 ya -1.
+        self.dy = config.BALL_START_SPEED * random.choice([1, -1])
