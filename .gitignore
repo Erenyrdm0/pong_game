@@ -1,0 +1,13 @@
+# Python'un otomatik oluşturduğu önbellek dosyaları (her çalıştırmada yeniden üretilir)
+__pycache__/
+*.pyc
+
+# Sanal ortam klasörleri
+.venv/
+venv/
+
+# Editör / işletim sistemi dosyaları
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
